@@ -5,25 +5,21 @@ This tool helps identify overallocation conflicts in Statsig experiments across 
 ## 📚 Documentation
 
 ### Getting Started
-- **[QUICK_START.md](QUICK_START.md)** - 30-second guide to get started
-- **[START_HERE.md](START_HERE.md)** - Absolute beginner guide
-- **[DEMO_VS_LIVE_MODE.md](DEMO_VS_LIVE_MODE.md)** - Understanding demo and live modes
+- **[START_HERE.md](START_HERE.md)** – absolute beginner guide.
+- **[QUICK_START.md](QUICK_START.md)** – 30‑second + 5‑minute guide.
+- **[HOW_TO_RUN.md](HOW_TO_RUN.md)** – detailed run modes and troubleshooting.
 
 ### Using the Tool
-- **[VISUAL_GUIDE.md](VISUAL_GUIDE.md)** - Visual walkthrough of the interface and how to read charts
-- **[WEIGHTED_ALLOCATION_EXPLAINED.md](WEIGHTED_ALLOCATION_EXPLAINED.md)** - How population-weighted allocations work
-- **[POPULATION_AWARE_ANALYSIS.md](POPULATION_AWARE_ANALYSIS.md)** - Understanding population-based insights
-- **[CONFLICT_ANALYSIS.md](CONFLICT_ANALYSIS.md)** - Detailed analysis of conflicts in sample data
+- **[VISUAL_GUIDE.md](VISUAL_GUIDE.md)** – visual walkthrough of the interface and how to read charts.
+- **[WEIGHTED_ALLOCATION_EXPLAINED.md](WEIGHTED_ALLOCATION_EXPLAINED.md)** – how population‑weighted allocations work.
+- **[POPULATION_AWARE_ANALYSIS.md](POPULATION_AWARE_ANALYSIS.md)** – deeper population‑based insights.
 
 ### Technical Documentation
-- **[SOLUTION_OVERVIEW.md](SOLUTION_OVERVIEW.md)** - Technical deep-dive and implementation details
-- **[STATSIG_API_INTEGRATION.md](STATSIG_API_INTEGRATION.md)** - Statsig Console API integration guide
-- **[STATSIG_IMPLEMENTATION_TODO.md](STATSIG_IMPLEMENTATION_TODO.md)** - Implementation tasks for live mode
+- **[SOLUTION_OVERVIEW.md](SOLUTION_OVERVIEW.md)** – technical deep‑dive and implementation details.
+- **[STATSIG_API_INTEGRATION.md](STATSIG_API_INTEGRATION.md)** – Statsig Console API integration guide (⚠️ work‑in‑progress).
 
 ### Reference
-- **[INDEX.md](INDEX.md)** - Complete file reference and navigation guide
-- **[DELIVERY_SUMMARY.md](DELIVERY_SUMMARY.md)** - What was delivered
-- **[README.md](README.md)** - This file (feature overview and usage guide)
+- **[README.md](README.md)** – this file (feature overview and usage guide).
 
 ## Quick Start
 
@@ -61,12 +57,10 @@ export STATSIG_CONSOLE_API_KEY='your-key'
 ```
 Then open: http://localhost:8000
 
-- ✅ Fetches live experiments from Statsig
-- ✅ Extracts teams and layers automatically
-- ⚠️ Basic implementation (single phase per experiment)
-- Requires Console API key
-
-**See [STATSIG_API_QUICKSTART.md](STATSIG_API_QUICKSTART.md) for setup guide**
+- ✅ Fetches live experiments from Statsig.
+- ✅ Extracts layers automatically.
+- ⚠️ **WIP:** basic, single‑phase‑per‑experiment implementation; see `STATSIG_API_INTEGRATION.md` for current status and TODOs.
+- Requires Console API key.
 
 ### Option 2: Static Version (No Server Required)
 1. Open `allocation_visualizer.html` in your web browser
