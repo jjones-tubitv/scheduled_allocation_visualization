@@ -1,0 +1,16 @@
+Experiment,Phase,Target,Start,End,Allocation
+Experiment A,Phase 1,Roku,2025-11-01 0:00,2025-11-03 0:00,10%
+Experiment A,Phase 2,Roku,2025-11-03 0:00,2025-11-07 0:00,20%
+Experiment A,Phase 3,Roku,2025-11-07 0:00,2025-11-10 0:00,30%
+Experiment A,Phase 4,Roku,2025-11-10 0:00,2025-11-12 0:00,10%
+Experiment B,Phase 1,Roku - Power Users,2025-11-02 0:00,2025-11-04 0:00,10%
+Experiment B,Phase 2,Roku - Power Users,2025-11-04 0:00,2025-11-07 0:00,20%
+Experiment B,Phase 3,Roku - Power Users,2025-11-07 0:00,2025-11-11 0:00,30%
+Experiment B,Phase 4,Roku - Power Users,2025-11-11 0:00,2025-11-13 0:00,50%
+Experiment C,Phase 1,All,2025-11-01 0:00,2025-11-30 0:00,10%
+Experiment D,Phase 1,iOS,2025-11-01 0:00,2025-11-15 0:00,10%
+Experiment D,Phase 2,iOS,2025-11-15 0:00,2025-12-01 0:00,20%
+Experiment D,Phase 3,iOS,2025-12-01 0:00,2025-12-10 0:00,30%
+Experiment D,Phase 4,iOS,2025-12-10 0:00,2025-12-15 0:00,40%
+Experiment E,Phase 1,Power Users,2025-11-10 0:00,2025-11-30 0:00,10%
+Experiment F,,iOS - Power Users,,,20%

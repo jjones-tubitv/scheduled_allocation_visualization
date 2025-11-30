@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Schedule and Phase Allocation Tool - Dynamic</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .controls {
+            margin-bottom: 30px;
+        }
+        .top-controls {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+            align-items: flex-end;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            max-width: 400px;
+        }
+        .date-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+        }
+        option.conflict {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        #plot {
+            width: 100%;
+            height: 600px;
+            margin-bottom: 30px;
+        }
+        .summary {
+            background-color: #fff3cd;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #ffc107;
+            margin-bottom: 20px;
+        }
+        .conflict-list {
+            background-color: #ffebee;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #d32f2f;
+            margin-top: 20px;
+        }
+        .conflict-list h3 {
+            margin-top: 0;
+            color: #d32f2f;
+        }
+        .conflict-item {
+            margin-bottom: 10px;
+            padding: 8px;
+            background-color: white;
+            border-radius: 3px;
+        }
+        .population-info {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #2196f3;
+            margin-top: 20px;
+        }
+        .population-info h3 {
+            margin-top: 0;
+            color: #1976d2;
+        }
+        .experiment-impact {
+            margin: 8px 0;
+            padding: 6px;
+            background-color: white;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        .conflict-indicator {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ddd;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab:hover {
+            color: #333;
+            background-color: #f5f5f5;
+        }
+        .tab.active {
+            color: #2196f3;
+            border-bottom-color: #2196f3;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .filter-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .population-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .population-table th,
+        .population-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .population-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        .population-table tr:hover {
+            background-color: #f9f9f9;
+        }
+        .phase-manager {
+            background-color: #f5f5f5;
+            padding: 20px;
+            border-radius: 4px;
+            border-left: 4px solid #9c27b0;
+            margin-top: 20px;
+        }
+        .phase-manager h3 {
+            margin-top: 0;
+            color: #7b1fa2;
+        }
+        .phase-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            margin: 15px 0;
+        }
+        .phase-table th,
+        .phase-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .phase-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+            color: #333;
+        }
+        .phase-table tr:hover {
+            background-color: #f9f9f9;
+        }
+        .phase-table .phase-start,
+        .phase-table .phase-end {
+            background-color: #fff3e0;
+            font-weight: bold;
+        }
+        .conflicts-table-container {
+            background-color: #ffebee;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #d32f2f;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .conflicts-table-container h4 {
+            margin: 0 0 10px 0;
+            color: #d32f2f;
+        }
+        .conflicts-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            font-size: 13px;
+        }
+        .conflicts-table th,
+        .conflicts-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .conflicts-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        .conflicts-table tr:hover {
+            background-color: #fff3e0;
+        }
+        .experiment-link {
+            color: #1976d2;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .experiment-link:hover {
+            color: #0d47a1;
+        }
+        .delete-phase-btn {
+            background: none;
+            border: none;
+            color: #d32f2f;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+            transition: all 0.2s;
+        }
+        .delete-phase-btn:hover {
+            color: #b71c1c;
+            background-color: #ffebee;
+            border-radius: 3px;
+        }
+        .phase-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .phase-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-new-phase {
+            background-color: #9c27b0;
+            color: white;
+        }
+        .btn-new-phase:hover {
+            background-color: #7b1fa2;
+        }
+        .btn-save {
+            background-color: #4caf50;
+            color: white;
+        }
+        .btn-save:hover {
+            background-color: #388e3c;
+        }
+        .btn-save:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .conflict-option {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .allocation-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .allocation-input {
+            width: 80px;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+        .allocation-input.conflict {
+            border-color: #d32f2f;
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .max-allocation {
+            font-size: 12px;
+            color: #666;
+        }
+        .max-allocation.low {
+            color: #f57c00;
+            font-weight: bold;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <div>
+                <h1 style="margin: 0;">🔬 Schedule and Phase Allocation Tool</h1>
+                <p class="subtitle" style="margin: 5px 0;">Statsig Experiment Scheduling - Identify Overallocation Conflicts</p>
+            </div>
+        </div>
+        
+        <div id="loading" class="loading">Loading experiment data...</div>
+        
+        <div id="mainContent" style="display:none;">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('allocation')">Allocation Analysis</button>
+                <button class="tab" onclick="switchTab('population')">Population Data</button>
+            </div>
+            
+        <div id="allocationTab" class="tab-content active">
+            <div class="controls top-controls">
+                <div class="control-group">
+                    <label for="layerSelect">Filter by Layer:</label>
+                    <select id="layerSelect">
+                        <option value="all">All Layers</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="startDatePicker">Start Date & Time:</label>
+                    <input type="datetime-local" id="startDatePicker">
+                </div>
+                <div class="control-group">
+                    <label for="endDatePicker">End Date & Time:</label>
+                    <input type="datetime-local" id="endDatePicker">
+                </div>
+                <div class="control-group">
+                    <label for="segmentSelect">Select Targeting to Analyze:</label>
+                    <select id="segmentSelect">
+                        <option value="all">All Users (Baseline)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="plot"></div>
+            
+            <div class="phase-manager" id="phaseManager">
+                <h3>📋 Schedule & Phase Management</h3>
+                <div class="control-group" style="max-width: 400px; margin-bottom: 20px;">
+                    <label for="experimentSelect">Select Experiment:</label>
+                    <select id="experimentSelect">
+                        <option value="">-- Select an experiment --</option>
+                    </select>
+                    <div id="experimentTargets" style="display: none; margin-top: 10px; padding: 10px; background-color: #e3f2fd; border-radius: 4px; font-size: 14px;">
+                        <strong>Target:</strong> <span id="targetsList"></span>
+                    </div>
+                </div>
+                
+                <div id="phaseTableContainer" style="display: none;">
+                    <table class="phase-table" id="phaseTable">
+                        <thead>
+                            <tr>
+                                <th>Phase</th>
+                                <th>Start</th>
+                                <th>Allocation</th>
+                                <th>Max</th>
+                                <th>Limiting Target</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="phaseTableBody">
+                        </tbody>
+                    </table>
+                    
+                    <div class="conflicts-table-container" id="conflictsTableContainer">
+                        <h4>⚠️ Allocation Conflicts Detected</h4>
+                        <table class="conflicts-table" id="conflictsTable">
+                            <thead>
+                                <tr>
+                                    <th>Experiment</th>
+                                    <th>Creator</th>
+                                    <th>Phase</th>
+                                    <th>Targets</th>
+                                    <th>Start</th>
+                                    <th>End</th>
+                                    <th>Alloc %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="conflictsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="phase-actions">
+                        <button class="btn-new-phase" onclick="addNewPhase()">+ New Phase</button>
+                        <button class="btn-save" id="saveChangesBtn" onclick="savePhaseChanges()" disabled>💾 Save Changes</button>
+                        <button class="btn-save" id="cancelChangesBtn" onclick="cancelPhaseChanges()" disabled style="background-color: #757575;">✖ Cancel</button>
+                    </div>
+                </div>
+            </div>
+            </div>
+            
+            <div id="populationTab" class="tab-content">
+                <h2>Population Data</h2>
+                <p>Segment population sizes and relationships used for weighted allocation calculations.</p>
+                
+                <table class="population-table" id="populationTable">
+                    <thead>
+                        <tr>
+                            <th>Segment</th>
+                            <th>Parent</th>
+                            <th>% of Parent</th>
+                            <th>% of All Users</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="populationTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let experiments = [];
+        let analyzer = null;
+        let populationData = {
+            'All': { parent: null, percent: 100 },
+            'Roku': { parent: 'All', percent: 30 },
+            'Roku - Power Users': { parent: 'Roku', percent: 20 },
+            'iOS': { parent: 'All', percent: 30 },
+            // 25% of iOS users are Power Users → matches Population.csv
+            'iOS - Power Users': { parent: 'iOS', percent: 25 },
+            'Power Users': { parent: 'All', percent: 20 }
+        };
+        let allExperimentsData = []; // Store all experiments before filtering
+        let layers = [];
+        
+        // Tab switching
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Load population data when switching to population tab
+            if (tabName === 'population') {
+                loadPopulationTab();
+            }
+        }
+
+        // Load layers from API
+        async function loadLayers() {
+            try {
+                const response = await fetch('/api/layers');
+                const data = await response.json();
+                if (!data.error) {
+                    layers = data;
+                }
+            } catch (error) {
+                console.error('Error loading layers:', error);
+                layers = [{ id: 'all', name: 'All Layers' }];
+            }
+        }
+        
+        // Load population data from API
+        async function loadPopulationData() {
+            try {
+                const response = await fetch('/api/population');
+                const data = await response.json();
+                
+                if (!data.error && Array.isArray(data) && data.length > 0) {
+                    // Transform to populationData format
+                    const newPopData = {};
+                    
+                    data.forEach(item => {
+                        if (item.segment && item.population) {
+                            const segment = item.segment;
+                            const parent = item.population;
+                            const percent = parseFloat(item.percent.replace('%', ''));
+                            
+                            // Handle "All" specially
+                            if (segment === 'All') {
+                                newPopData['All'] = { parent: null, percent: 100 };
+                            } else {
+                                // If parent is not "All", create compound segment name
+                                // e.g., population="Roku", segment="Power Users" -> "Roku - Power Users"
+                                const segmentKey = parent === 'All' ? segment : `${parent} - ${segment}`;
+                                newPopData[segmentKey] = { parent, percent };
+                            }
+                        }
+                    });
+                    
+                    // Only update if we got valid data
+                    if (Object.keys(newPopData).length > 1) {
+                        populationData = newPopData;
+                        console.log('Population data loaded:', populationData);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading population data:', error);
+                // Keep default population data
+            }
+        }
+        
+        // Load experiments from API (server decides whether data is CSV or Statsig)
+        async function loadExperiments() {
+            try {
+                const response = await fetch('/api/experiments');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                return data.map(exp => ({
+                    experiment: exp.experiment,
+                    phase: exp.phase,
+                    target: exp.target,
+                    start: exp.start ? new Date(exp.start) : null,
+                    end: exp.end ? new Date(exp.end) : null,
+                    allocation: parseFloat(String(exp.allocation).replace('%', '')),
+                    layer: exp.layer || 'Unknown',
+                    creator: exp.creator || 'Unknown'
+                }));
+            } catch (error) {
+                console.error('Error loading from API:', error);
+                return null;
+            }
+        }
+
+        // Parse CSV
+        function parseCSV(csv) {
+            const lines = csv.trim().split('\n');
+            const headers = lines[0].split(',');
+            return lines.slice(1).map(line => {
+                const values = line.split(',');
+                const startStr = (values[3] || '').trim();
+                const endStr = (values[4] || '').trim();
+                
+                const startVal = startStr ? new Date(startStr) : null;
+                const endVal = endStr ? new Date(endStr) : null;
+                
+                return {
+                    experiment: (values[0] || '').trim(),
+                    phase: (values[1] || '').trim(),
+                    target: (values[2] || '').trim(),
+                    start: startVal,
+                    end: endVal,
+                    allocation: parseFloat((values[5] || '').replace('%', '').trim() || '0')
+                };
+            });
+        }
+
+        // Segment Analysis Class
+        class SegmentAnalyzer {
+            constructor(experiments, populationData) {
+                this.experiments = experiments;
+                this.populationData = populationData;
+                this.baseSegments = this.extractBaseSegments();
+                this.segmentIntersections = this.calculateIntersections();
+            }
+            
+            // Get population size for a segment
+            getPopulationPercent(segment) {
+                const normalized = segment.replace(/ ∩ /g, ' - ');
+                if (this.populationData[normalized]) {
+                    return this.populationData[normalized].percent;
+                }
+                return null;
+            }
+            
+            // Get absolute population percent (relative to "All")
+            getAbsolutePopulationPercent(segment) {
+                const normalized = segment.replace(/ ∩ /g, ' - ');
+                let current = normalized;
+                let totalPercent = 100;
+                
+                while (current && this.populationData[current]) {
+                    const data = this.populationData[current];
+                    if (current !== 'All') {
+                        totalPercent = totalPercent * (data.percent / 100);
+                    }
+                    current = data.parent;
+                }
+                
+                return totalPercent;
+            }
+
+            extractBaseSegments() {
+                const segments = new Set();
+                this.experiments.forEach(exp => {
+                    const parts = exp.target.split(' - ').map(s => s.trim());
+                    parts.forEach(part => {
+                        if (part !== 'All') {
+                            segments.add(part);
+                        }
+                    });
+                });
+                return Array.from(segments);
+            }
+
+            // Check if experiment target is a child/descendant of a segment in the hierarchy
+            isChildOf(childSegment, parentSegment) {
+                if (childSegment === parentSegment) return true;
+                
+                const childNormalized = childSegment.replace(/ - /g, ' ∩ ');
+                const parentNormalized = parentSegment.replace(/ - /g, ' ∩ ');
+                
+                // Check population data for hierarchy
+                let current = childNormalized;
+                while (current && this.populationData[current]) {
+                    if (current === parentNormalized) return true;
+                    const data = this.populationData[current];
+                    current = data.parent;
+                    if (current === parentNormalized) return true;
+                }
+                
+                // Also check if child contains all parts of parent
+                const childParts = childSegment.split(' - ').map(s => s.trim());
+                const parentParts = parentSegment.split(' - ').map(s => s.trim());
+                
+                // If parent parts are subset of child parts, child is more specific
+                if (parentParts.every(part => childParts.includes(part))) {
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            targetAppliesTo(experimentTarget, querySegment) {
+                // Normalize for case-insensitive comparison
+                const normalizedExpTarget = experimentTarget.toLowerCase();
+                const normalizedQuerySegment = querySegment.toLowerCase();
+                
+                // "All" segment includes all experiments
+                if (normalizedQuerySegment === 'all') return true;
+                
+                // If experiment targets "All", it applies to every segment
+                // (all users in any segment are part of "All")
+                if (normalizedExpTarget === 'all') return true;
+                
+                // If exact match
+                if (experimentTarget === querySegment) return true;
+                
+                const expNormalized = experimentTarget.replace(/ - /g, ' ∩ ');
+                const queryNormalized = querySegment.replace(/ - /g, ' ∩ ');
+                
+                if (expNormalized === queryNormalized) return true;
+                
+                // Check if query segment is a child of experiment target
+                // e.g., exp targets "Roku", query is "Roku ∩ Power Users" (child of Roku)
+                if (this.isChildOf(querySegment, experimentTarget)) {
+                    return true;
+                }
+                
+                const expParts = experimentTarget.split(' - ').map(s => s.trim());
+                const queryParts = querySegment.split(' ∩ ').map(s => s.trim());
+                
+                // Check if all experiment target parts are in the query segment
+                // This handles cases like: exp targets "Roku", query is "Roku ∩ Power Users"
+                const allExpPartsInQuery = expParts.every(part => queryParts.includes(part));
+                if (allExpPartsInQuery) return true;
+                
+                // Check for partial overlap using population hierarchy
+                // e.g., exp targets "Roku - Power Users", query is "Power Users"
+                const hasCommonParts = expParts.some(part => queryParts.includes(part));
+                if (hasCommonParts) {
+                    return true;
+                }
+                
+                return false;
+            }
+
+            calculateIntersections() {
+                const intersections = new Set();
+                intersections.add('All');
+                
+                this.baseSegments.forEach(seg => intersections.add(seg));
+                
+                this.experiments.forEach(exp => {
+                    if (exp.target.includes(' - ')) {
+                        intersections.add(exp.target.replace(/ - /g, ' ∩ '));
+                    }
+                });
+                
+                // Ensure key intersection segments exist even if not yet targeted
+                if (this.baseSegments.includes('Roku') && this.baseSegments.includes('Power Users')) {
+                    intersections.add('Roku ∩ Power Users');
+                }
+                if (this.baseSegments.includes('iOS') && this.baseSegments.includes('Power Users')) {
+                    intersections.add('iOS ∩ Power Users');
+                }
+                
+                return Array.from(intersections);
+            }
+
+            // Calculate the effective allocation weight for an experiment on a segment
+            // Using the same conditional probability model as experiment_allocation_script.py:
+            //   weight = P(target | segment) = P(target ∩ segment) / P(segment)
+            //
+            // This is based on a joint distribution over (device, power_user)
+            // with your specified inputs:
+            //   P(Roku) = 0.30, P(iOS) = 0.30, P(Power Users) = 0.20,
+            //   P(PU | Roku) = 0.20, P(PU | iOS) = 0.25
+            getEffectiveAllocationWeight(experimentTarget, querySegment) {
+                // Normalise labels to the canonical segment/target names
+                const targetLabel = this.normalizeLabel(experimentTarget);
+                const segmentLabel = this.normalizeLabel(querySegment);
+
+                // Ensure user distribution is initialised
+                this.ensureUserDistribution();
+
+                // Special case: "All" style targets affect 100% of any segment
+                if (targetLabel === 'All Segments') {
+                    return 1.0;
+                }
+
+                // Compute P(target | segment)
+                const weight = this.conditionalProb(targetLabel, segmentLabel);
+                return weight;
+            }
+
+            normalizeLabel(label) {
+                if (!label) return '';
+
+                // Drop any trailing annotation like " (6.0% of users)"
+                let base = String(label).split('(')[0].trim().toLowerCase();
+
+                // Normalise separators: "Roku ∩ Power Users" -> "roku - power users"
+                base = base.replace(/\s*∩\s*/g, ' - ');
+                base = base.replace(/\s*-\s*/g, ' - ');
+
+                if (base === 'all' || base === 'all segments') return 'All Segments';
+                if (base === 'roku') return 'Roku';
+                if (base === 'roku - power users' || base === 'roku power users') return 'Roku - Power Users';
+                if (base === 'ios') return 'iOS';
+                if (base === 'ios - power users' || base === 'ios power users') return 'iOS - Power Users';
+                if (base === 'power users') return 'Power Users';
+
+                // Fallback to original label if it's some other Statsig target
+                return label;
+            }
+
+            ensureUserDistribution() {
+                if (this.users && this.users.length) return;
+
+                // These match the constants in experiment_allocation_script.py
+                const P_ROKU = 0.30;
+                const P_IOS = 0.30;
+                const P_POWER_ALL = 0.20;
+                const P_POWER_GIVEN_ROKU = 0.20;
+                const P_POWER_GIVEN_IOS = 0.25;
+
+                const p_roku_pu = P_ROKU * P_POWER_GIVEN_ROKU;
+                const p_ios_pu = P_IOS * P_POWER_GIVEN_IOS;
+                const p_other_pu = P_POWER_ALL - p_roku_pu - p_ios_pu;
+
+                const p_roku_non = P_ROKU - p_roku_pu;
+                const p_ios_non = P_IOS - p_ios_pu;
+                const p_other_non = 1.0 - (p_roku_pu + p_ios_pu + Math.max(p_other_pu, 0.0) +
+                                           p_roku_non + p_ios_non);
+
+                this.users = [
+                    { device: 'roku',  power_user: true,  prob: p_roku_pu },
+                    { device: 'roku',  power_user: false, prob: p_roku_non },
+                    { device: 'ios',   power_user: true,  prob: p_ios_pu },
+                    { device: 'ios',   power_user: false, prob: p_ios_non },
+                    { device: 'other', power_user: true,  prob: Math.max(p_other_pu, 0.0) },
+                    { device: 'other', power_user: false, prob: Math.max(p_other_non, 0.0) },
+                ];
+
+                const total = this.users.reduce((sum, u) => sum + u.prob, 0);
+                if (total > 0) {
+                    this.users = this.users.map(u => ({
+                        ...u,
+                        prob: u.prob / total,
+                    }));
+                }
+            }
+
+            segmentFilter(name) {
+                const norm = this.normalizeLabel(name);
+                return (u) => {
+                    switch (norm) {
+                        case 'All Segments':
+                            return true;
+                        case 'Roku':
+                            return u.device === 'roku';
+                        case 'Roku - Power Users':
+                            return u.device === 'roku' && u.power_user;
+                        case 'iOS':
+                            return u.device === 'ios';
+                        case 'iOS - Power Users':
+                            return u.device === 'ios' && u.power_user;
+                        case 'Power Users':
+                            return u.power_user;
+                        default:
+                            // For unknown segments/targets, treat as no users
+                            return false;
+                    }
+                };
+            }
+
+            // P(target | segment) from the joint distribution
+            conditionalProb(targetName, segmentName) {
+                this.ensureUserDistribution();
+
+                const inSegment = this.segmentFilter(segmentName);
+                const inTarget = this.segmentFilter(targetName);
+
+                let pSegment = 0;
+                let pBoth = 0;
+
+                this.users.forEach(u => {
+                    if (inSegment(u)) {
+                        pSegment += u.prob;
+                        if (inTarget(u)) {
+                            pBoth += u.prob;
+                        }
+                    }
+                });
+
+                if (pSegment === 0) {
+                    return 0.0;
+                }
+                return pBoth / pSegment;
+            }
+            
+            areDisjoint(seg1, seg2) {
+                // Check if two segments have no overlap (mutually exclusive)
+                // E.g., "roku" and "ios" are disjoint
+                
+                // If either is "all", they overlap
+                if (seg1 === 'all' || seg2 === 'all') return false;
+                
+                // Parse into device and modifier parts
+                const parse = (seg) => {
+                    const parts = seg.split(' - ').map(s => s.trim());
+                    const device = parts.find(p => ['roku', 'ios'].includes(p)) || null;
+                    const modifiers = parts.filter(p => p !== device);
+                    return { device, modifiers };
+                };
+                
+                const s1 = parse(seg1);
+                const s2 = parse(seg2);
+                
+                // If both have devices and they're different, they're disjoint
+                if (s1.device && s2.device && s1.device !== s2.device) {
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            getProbability(segment) {
+                // Get P(segment) - absolute probability of this segment
+                
+                if (segment === 'all') return 1.0;
+                
+                // For compound segments like "roku - power users"
+                const parts = segment.split(' - ').map(s => s.trim());
+                
+                if (parts.length === 1) {
+                    // Single segment
+                    const name = parts[0];
+                    if (name === 'roku') return 0.30;
+                    if (name === 'ios') return 0.30;
+                    if (name === 'power users') return 0.20;
+                    return 0;
+                }
+                
+                if (parts.length === 2) {
+                    // Compound segment: use conditional probability
+                    const [parent, child] = parts;
+                    
+                    if (parent === 'roku' && child === 'power users') {
+                        // P(Roku ∩ PU) = P(Roku) * P(PU | Roku) = 0.30 * 0.20
+                        return 0.30 * 0.20;
+                    }
+                    if (parent === 'ios' && child === 'power users') {
+                        // P(iOS ∩ PU) = P(iOS) * P(PU | iOS) = 0.30 * 0.25
+                        return 0.30 * 0.25;
+                    }
+                }
+                
+                return 0;
+            }
+            
+            getIntersectionProbability(target, segment) {
+                // Get P(target ∩ segment) - probability of both
+                
+                // If target is "all", intersection equals the segment
+                if (target === 'all') return this.getProbability(segment);
+                
+                // If segment is "all", intersection equals the target
+                if (segment === 'all') return this.getProbability(target);
+                
+                // If they're the same, intersection is the same
+                if (target === segment) return this.getProbability(target);
+                
+                // Parse both
+                const tParts = target.split(' - ').map(s => s.trim());
+                const sParts = segment.split(' - ').map(s => s.trim());
+                
+                // Check if one is a subset of the other
+                const tInS = tParts.every(tp => sParts.includes(tp));
+                const sInT = sParts.every(sp => tParts.includes(sp));
+                
+                if (tInS && sInT) {
+                    // They're equal
+                    return this.getProbability(target);
+                }
+                
+                if (tInS) {
+                    // Target is subset of segment (target is more specific)
+                    // E.g., target="roku - power users", segment="roku"
+                    // Intersection is the more specific one (target)
+                    return this.getProbability(target);
+                }
+                
+                if (sInT) {
+                    // Segment is subset of target (segment is more specific)
+                    // E.g., target="roku", segment="roku - power users"
+                    // Intersection is the more specific one (segment)
+                    return this.getProbability(segment);
+                }
+                
+                // Partial overlap - need to calculate the intersection
+                // E.g., target="roku - power users", segment="power users"
+                // Intersection = "roku - power users" (the more specific combination)
+                
+                // Combine all unique parts to get the most specific intersection
+                const allParts = [...new Set([...tParts, ...sParts])];
+                
+                // Build the intersection segment
+                const device = allParts.find(p => ['roku', 'ios'].includes(p));
+                const haspower = allParts.includes('power users');
+                
+                if (device && haspower) {
+                    // E.g., "roku - power users" or "ios - power users"
+                    return this.getProbability(`${device} - power users`);
+                } else if (device) {
+                    return this.getProbability(device);
+                } else if (haspower) {
+                    return this.getProbability('power users');
+                }
+                
+                return 0;
+            }
+            
+            getAllocationAtDate(segment, date, selectedExperiments = null) {
+                let total = 0;
+                const contributing = [];
+                
+                this.experiments.forEach(exp => {
+                    if (selectedExperiments && !selectedExperiments.includes(exp.experiment)) {
+                        return;
+                    }
+                    
+                    if (date >= exp.start && date < exp.end) {
+                        if (this.targetAppliesTo(exp.target, segment)) {
+                            // Calculate weighted allocation based on population overlap
+                            const weight = this.getEffectiveAllocationWeight(exp.target, segment);
+                            const effectiveAllocation = exp.allocation * weight;
+                            
+                            total += effectiveAllocation;
+                            contributing.push({
+                                experiment: exp.experiment,
+                                phase: exp.phase,
+                                allocation: exp.allocation,
+                                effectiveAllocation: effectiveAllocation,
+                                weight: weight,
+                                target: exp.target
+                            });
+                        }
+                    }
+                });
+                
+                return { total, contributing };
+            }
+
+            findConflicts() {
+                const conflicts = [];
+                const dateRange = this.getDateRange();
+                
+                this.segmentIntersections.forEach(segment => {
+                    for (let date = new Date(dateRange.min); date <= dateRange.max; date.setDate(date.getDate() + 1)) {
+                        const { total, contributing } = this.getAllocationAtDate(segment, new Date(date));
+                        if (total > 100 && contributing.length > 0) {
+                            conflicts.push({
+                                segment,
+                                date: new Date(date),
+                                total,
+                                experiments: contributing
+                            });
+                        }
+                    }
+                });
+                
+                return conflicts;
+            }
+
+            getDateRange() {
+                // Ignore experiments without valid start/end times (e.g., unscheduled Experiment F)
+                const dates = this.experiments
+                    .flatMap(e => [e.start, e.end])
+                    .filter(d => d instanceof Date && !isNaN(d));
+                
+                if (!dates.length) {
+                    const now = new Date();
+                    return { min: now, max: now };
+                }
+                
+                return {
+                    min: new Date(Math.min(...dates)),
+                    max: new Date(Math.max(...dates))
+                };
+            }
+
+            getExperimentsWithConflicts() {
+                const conflicts = this.findConflicts();
+                const conflictingExperiments = new Set();
+                
+                conflicts.forEach(conflict => {
+                    conflict.experiments.forEach(exp => {
+                        conflictingExperiments.add(exp.experiment);
+                    });
+                });
+                
+                return conflictingExperiments;
+            }
+        }
+
+        // Populate layer dropdown
+        function populateFilters() {
+            const layerSelect = document.getElementById('layerSelect');
+            layerSelect.innerHTML = '';
+
+            // Single demo layer option
+            const option = document.createElement('option');
+            option.value = 'all';
+            option.textContent = 'Layer A';
+            layerSelect.appendChild(option);
+            
+            // Add event listener
+            layerSelect.addEventListener('change', applyFilters);
+        }
+        
+        // Apply layer filter
+        function applyFilters() {
+            const layerSelect = document.getElementById('layerSelect');
+            const selectedLayer = layerSelect.value;
+            
+            // Filter experiments based on layer
+            if (selectedLayer === 'all') {
+                experiments = allExperimentsData;
+            } else {
+                experiments = allExperimentsData.filter(exp => {
+                    return exp.layer === selectedLayer;
+                });
+            }
+            
+            // Reinitialize analyzer with filtered data
+            analyzer = new SegmentAnalyzer(experiments, populationData);
+            
+            // Repopulate controls and update visualization
+            populateControls();
+            updateVisualization();
+            
+            // Update experiment dropdown for phase management
+            populateExperimentDropdown();
+        }
+        
+        // Load and display population data tab
+        function loadPopulationTab() {
+            const tableBody = document.getElementById('populationTableBody');
+            tableBody.innerHTML = '';
+            
+            // Calculate absolute percentages and create rows
+            const rows = [];
+            
+            Object.keys(populationData).forEach(segment => {
+                const data = populationData[segment];
+                const parent = data.parent || '-';
+                const percentOfParent = segment === 'All' ? '100%' : `${data.percent}%`;
+                
+                // Calculate absolute percentage
+                let absolutePercent = 100;
+                if (segment !== 'All' && analyzer) {
+                    absolutePercent = analyzer.getAbsolutePopulationPercent(segment);
+                }
+                
+                const description = segment === 'All' ? 'All users (baseline)' : 
+                                   parent === 'All' ? `${data.percent}% of all users` :
+                                   `${data.percent}% of ${parent} users`;
+                
+                rows.push({
+                    segment,
+                    parent,
+                    percentOfParent,
+                    absolutePercent: absolutePercent.toFixed(2) + '%',
+                    description
+                });
+            });
+            
+            // Sort by absolute percentage descending
+            rows.sort((a, b) => parseFloat(b.absolutePercent) - parseFloat(a.absolutePercent));
+            
+            rows.forEach(row => {
+                const displaySegment = row.segment.replace(/ - /g, ' ∩ ');
+                const displayParent = row.parent.replace(/ - /g, ' ∩ ');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${displaySegment}</strong></td>
+                    <td>${displayParent}</td>
+                    <td>${row.percentOfParent}</td>
+                    <td><strong>${row.absolutePercent}</strong></td>
+                    <td>${row.description}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+        
+        // Initialize visualization
+        function initializeVisualization(data) {
+            allExperimentsData = data;
+            experiments = data;
+            analyzer = new SegmentAnalyzer(experiments, populationData);
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+            
+            populateFilters();
+            populateControls();
+            updateVisualization();
+            
+            // Update experiment dropdown for phase management
+            populateExperimentDropdown();
+        }
+
+        // Populate dropdowns
+        let datePickersInitialized = false;
+        let segmentSelectInitialized = false;
+        
+        function populateControls() {
+            // Initialize date pickers
+            const dateRange = analyzer.getDateRange();
+            const startDatePicker = document.getElementById('startDatePicker');
+            const endDatePicker = document.getElementById('endDatePicker');
+            
+            // Format dates for datetime-local input (YYYY-MM-DDTHH:MM)
+            const formatDateTimeLocal = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                return `${year}-${month}-${day}T${hours}:${minutes}`;
+            };
+            
+            // Only set initial values on first load, not when changing layers
+            if (!datePickersInitialized) {
+                // Set initial values from experiment date range
+                const minDateTime = formatDateTimeLocal(dateRange.min);
+                const maxDateTime = formatDateTimeLocal(dateRange.max);
+                
+                startDatePicker.value = minDateTime;
+                endDatePicker.value = maxDateTime;
+                
+                // No min/max constraints - user can pick any dates
+                // Only enforce that start < end
+                
+                // Update constraints when dates change
+                startDatePicker.addEventListener('change', () => {
+                    // End date must be after start date
+                    endDatePicker.min = startDatePicker.value;
+                    
+                    // If end date is now before start date, update it
+                    if (endDatePicker.value < startDatePicker.value) {
+                        endDatePicker.value = startDatePicker.value;
+                    }
+                    
+                    // When there are unsaved phase edits, always visualize the
+                    // working experiment data (including edits) rather than the
+                    // last-saved schedule.
+                    if (hasUnsavedChanges) {
+                        updateVisualizationWithWorkingData();
+                    } else {
+                        updateVisualization();
+                    }
+                });
+                
+                endDatePicker.addEventListener('change', () => {
+                    // Start date must be before end date
+                    startDatePicker.max = endDatePicker.value;
+                    
+                    if (hasUnsavedChanges) {
+                        updateVisualizationWithWorkingData();
+                    } else {
+                        updateVisualization();
+                    }
+                });
+                
+                datePickersInitialized = true;
+            }
+            
+            const segmentSelect = document.getElementById('segmentSelect');
+            segmentSelect.innerHTML = '<option value="all">All Users (Baseline)</option>';
+            
+            // Get segments with conflicts
+            const conflictsBySegment = {};
+                analyzer.segmentIntersections.forEach(segment => {
+                const dateRange = analyzer.getDateRange();
+                let hasConflict = false;
+                
+                for (let d = new Date(dateRange.min); d <= dateRange.max; d.setDate(d.getDate() + 1)) {
+                    const { total } = analyzer.getAllocationAtDate(segment, new Date(d));
+                    if (total > 100) {
+                        hasConflict = true;
+                        break;
+                    }
+                }
+                conflictsBySegment[segment] = hasConflict;
+            });
+            
+            analyzer.segmentIntersections.forEach(segment => {
+                if (segment !== 'All') {
+                    const option = document.createElement('option');
+                    option.value = segment;
+                    const flag = conflictsBySegment[segment] ? '⚠️ ' : '';
+                    const popPercent = analyzer.getAbsolutePopulationPercent(segment);
+                    const popText = popPercent ? ` (${popPercent.toFixed(1)}% of users)` : '';
+                    // Display intersection symbol for combined segments
+                    const label = segment.replace(/ - /g, ' ∩ ');
+                    option.textContent = flag + label + popText;
+                    if (conflictsBySegment[segment]) {
+                        option.classList.add('conflict');
+                    }
+                    segmentSelect.appendChild(option);
+                }
+            });
+            
+            // Add event listener for segment changes (only once)
+            if (!segmentSelectInitialized) {
+                segmentSelect.addEventListener('change', () => {
+                    // Only update if data is loaded
+                    if (experiments && experiments.length > 0) {
+                        // Respect any in-progress phase edits when switching
+                        // the "Select Targeting to Analyze" segment.
+                        if (hasUnsavedChanges) {
+                            updateVisualizationWithWorkingData();
+                        } else {
+                            updateVisualization();
+                        }
+                    }
+                });
+                segmentSelectInitialized = true;
+            }
+        }
+
+        // Generate color palette
+        function getColor(index) {
+            const colors = [
+                '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+                '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'
+            ];
+            return colors[index % colors.length];
+        }
+        
+        function lightenColor(hexColor, amount) {
+            // Convert hex to RGB
+            const hex = hexColor.replace('#', '');
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
+            
+            // Lighten by moving towards white (255)
+            const newR = Math.round(r + (255 - r) * amount);
+            const newG = Math.round(g + (255 - g) * amount);
+            const newB = Math.round(b + (255 - b) * amount);
+            
+            // Convert back to hex
+            const toHex = (n) => n.toString(16).padStart(2, '0');
+            return `#${toHex(newR)}${toHex(newG)}${toHex(newB)}`;
+        }
+
+        // Update visualization
+        function updateVisualization(experimentsData = null) {
+            // Use provided data or fall back to global experiments
+            const dataToUse = experimentsData || experiments;
+            
+            // Guard clause: ensure data is valid
+            if (!dataToUse || !Array.isArray(dataToUse) || dataToUse.length === 0) {
+                console.warn('Cannot update visualization: data not loaded');
+                return;
+            }
+            
+            const segmentSelect = document.getElementById('segmentSelect');
+            const startDatePicker = document.getElementById('startDatePicker');
+            const endDatePicker = document.getElementById('endDatePicker');
+            
+            // Guard clause: ensure controls exist
+            if (!segmentSelect || !startDatePicker || !endDatePicker) {
+                console.warn('Cannot update visualization: controls not initialized');
+                return;
+            }
+            
+            const selectedSegment = segmentSelect.value;
+            
+            // Get selected date range from datetime pickers
+            const startDate = new Date(startDatePicker.value);
+            const endDate = new Date(endDatePicker.value);
+            
+            // Filter experiments that overlap with selected date range
+            const filteredExperiments = dataToUse.filter(exp => {
+                return exp.start <= endDate && exp.end >= startDate;
+            });
+            
+            const selectedExperiments = [...new Set(filteredExperiments.map(e => e.experiment))];
+            
+            // Generate dates for the selected range
+            const dates = [];
+            for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+                dates.push(new Date(d));
+            }
+
+            const traces = [];
+            // Per-experiment hover metadata (one tooltip entry per experiment)
+            const perExperimentAlloc = {};
+            const perExperimentPhaseName = {};
+            const perExperimentBaseAlloc = {};
+            const perExperimentTarget = {};
+            const perExperimentPhaseColor = {};
+            
+            selectedExperiments.forEach((expName, idx) => {
+                const expPhases = filteredExperiments.filter(e => e.experiment === expName);
+                const baseColor = getColor(idx);
+                
+                // Sort phases by start time
+                expPhases.sort((a, b) => a.start - b.start);
+                
+                // Init per-experiment arrays
+                perExperimentAlloc[expName] = new Array(dates.length).fill(0);
+                perExperimentPhaseName[expName] = new Array(dates.length).fill('');
+                perExperimentBaseAlloc[expName] = new Array(dates.length).fill(0);
+                perExperimentTarget[expName] = new Array(dates.length).fill('');
+                perExperimentPhaseColor[expName] = new Array(dates.length).fill('');
+                
+                // Create a trace for each phase with alternating shades (visual only)
+                expPhases.forEach((phase, phaseIdx) => {
+                    // Phase color (used both for fill and for the hover swatch)
+                    const isLighter = phaseIdx % 2 === 1;
+                    const phaseColor = isLighter ? lightenColor(baseColor, 0.25) : baseColor;
+                    
+                    const allocations = dates.map((date, i) => {
+                        if (date >= phase.start && date < phase.end) {
+                            if (analyzer.targetAppliesTo(phase.target, selectedSegment)) {
+                                const weight = analyzer.getEffectiveAllocationWeight(phase.target, selectedSegment);
+                                const val = phase.allocation * weight;
+                                // Track the active phase for hover (there should be at most one active phase per date)
+                                if (val > 0 && val >= perExperimentAlloc[expName][i]) {
+                                    perExperimentAlloc[expName][i] = val;
+                                    perExperimentPhaseName[expName][i] = phase.phase;
+                                    perExperimentBaseAlloc[expName][i] = phase.allocation;
+                                    perExperimentTarget[expName][i] = phase.target;
+                                    perExperimentPhaseColor[expName][i] = phaseColor;
+                                }
+                                return val;
+                            }
+                        }
+                        return 0;
+                    });
+                    
+                    // Phase shading (no tooltip – hover handled by per-experiment trace)
+                    const showInLegend = phaseIdx === 0; // Only show first phase in legend
+                    
+                    traces.push({
+                        x: dates,
+                        y: allocations,
+                        name: expName,
+                        legendgroup: expName,
+                        showlegend: showInLegend,
+                        type: 'scatter',
+                        mode: 'lines',
+                        line: { 
+                            width: 0.5, 
+                            color: baseColor,
+                            shape: 'hv'
+                        },
+                        fill: 'tonexty',
+                        fillcolor: phaseColor,
+                        stackgroup: 'one',
+                        hoverinfo: 'skip',
+                        marker: { color: baseColor }
+                    });
+                });
+                
+                // Per-experiment hover trace (one entry per experiment in unified tooltip)
+                const hoverY = perExperimentAlloc[expName].map(v => (v > 0 ? v : NaN));
+                const hoverPhaseNames = perExperimentPhaseName[expName];
+                const hoverBaseAlloc = perExperimentBaseAlloc[expName];
+                const hoverTargets = perExperimentTarget[expName];
+                const hoverPhaseColors = perExperimentPhaseColor[expName];
+                
+                const hoverText = hoverY.map((val, i) => {
+                    if (!isFinite(val)) return '';
+                    
+                    const baseAllocation = hoverBaseAlloc[i];
+                    const target = hoverTargets[i];
+                    
+                    const formatPercent = (v) => {
+                        if (v < 0.001) {
+                            const exp = Math.floor(Math.log10(v));
+                            const mantissa = v / Math.pow(10, exp);
+                            return `${mantissa.toFixed(2)}×10<sup>${exp}</sup>`;
+                        }
+                        return v.toFixed(3).replace(/\.?0+$/, '');
+                    };
+                    
+                    const effectiveStr = formatPercent(val);
+                    
+                    if (baseAllocation && Math.abs(val - baseAllocation) > 0.001) {
+                        const baseStr = formatPercent(baseAllocation);
+                        return `${effectiveStr}% (${baseStr}% of ${target})`;
+                    }
+                    
+                    return `${effectiveStr}%`;
+                });
+                
+                // Pack phase name + color into customdata so hovertemplate can render a color swatch
+                const hoverCustomdata = hoverPhaseNames.map((phaseName, i) => [phaseName, hoverPhaseColors[i]]);
+                
+                traces.push({
+                    x: dates,
+                    y: hoverY,
+                    name: expName,
+                    legendgroup: expName,
+                    showlegend: false, // legend handled by first phase trace
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { width: 0, color: 'rgba(0,0,0,0)' },
+                    customdata: hoverCustomdata,
+                    text: hoverText,
+                    hovertemplate: '<span style="display:inline-block;width:10px;height:10px;' +
+                                   'border-radius:2px;margin-right:4px;background-color:%{customdata[1]};"></span>' +
+                                   '<b>%{fullData.name}</b><br>' +
+                                   '<i>%{customdata[0]}</i><br><br>' +
+                                   'Allocation: %{text}<br>' +
+                                   '<extra></extra>',
+                    marker: { color: baseColor }
+                });
+            });
+
+            // Calculate total allocations for conflict detection (using filtered experiments)
+            const totalAllocations = dates.map(date => {
+                let total = 0;
+                filteredExperiments.forEach(exp => {
+                    if (selectedExperiments.includes(exp.experiment) && date >= exp.start && date < exp.end) {
+                        if (analyzer.targetAppliesTo(exp.target, selectedSegment)) {
+                            const weight = analyzer.getEffectiveAllocationWeight(exp.target, selectedSegment);
+                            total += exp.allocation * weight;
+                        }
+                    }
+                });
+                return total;
+            });
+            
+            // Add 100% threshold line
+            traces.push({
+                x: [dates[0], dates[dates.length - 1]],
+                y: [100, 100],
+                name: '100% Threshold',
+                type: 'scatter',
+                mode: 'lines',
+                line: { 
+                    width: 3, 
+                    color: 'rgba(211, 47, 47, 0.8)',
+                    dash: 'dash'
+                },
+                hoverinfo: 'skip',
+                showlegend: true
+            });
+
+            const maxAllocation = Math.max(...totalAllocations);
+            // Smart y-axis scaling: show conflicts but prevent excessive whitespace
+            let yAxisMax;
+            if (maxAllocation <= 100) {
+                yAxisMax = 110; // Standard case, no conflicts
+            } else if (maxAllocation <= 120) {
+                yAxisMax = maxAllocation + 10; // Minor conflicts, add small buffer
+            } else {
+                yAxisMax = Math.ceil(maxAllocation / 10) * 10 + 10; // Round up to nearest 10 + buffer
+            }
+            
+            const layout = {
+                title: `Allocation Timeline - ${selectedSegment}`,
+                xaxis: { 
+                    title: 'Date',
+                    type: 'date',
+                    tickformat: '%Y-%m-%d',
+                    showspikes: true,
+                    spikemode: 'across',
+                    spikethickness: 1,
+                    spikecolor: '#999',
+                    spikedash: 'solid',
+                    spikedistance: -1
+                },
+                yaxis: { 
+                    title: 'Allocation %',
+                    range: [0, yAxisMax]
+                },
+                hovermode: 'x unified',
+                hoverdistance: 50,
+                showlegend: true,
+                legend: { x: 1.05, y: 1 },
+                margin: { r: 150 },
+                shapes: maxAllocation > 100 ? [{
+                    type: 'rect',
+                    xref: 'paper',
+                    yref: 'y',
+                    x0: 0,
+                    y0: 100,
+                    x1: 1,
+                    y1: yAxisMax,
+                    fillcolor: 'rgba(255, 0, 0, 0.1)',
+                    line: {
+                        width: 0
+                    },
+                    layer: 'below'
+                }] : []
+            };
+
+            Plotly.newPlot('plot', traces, layout, { responsive: true, displaylogo: false });
+        }
+        
+        // Phase Management Functions
+        let selectedExperimentForPhases = null;
+        let currentPhases = [];
+        let originalPhases = []; // Store original state for cancel
+        let hasUnsavedChanges = false;
+        
+        function populateExperimentDropdown() {
+            const experimentSelect = document.getElementById('experimentSelect');
+            const layerSelect = document.getElementById('layerSelect');
+            const selectedLayer = layerSelect.value;
+            
+            // Clear existing options
+            experimentSelect.innerHTML = '<option value="">-- Select an experiment --</option>';
+            
+            // Get unique experiments in the current layer
+            const uniqueExperiments = {};
+            experiments.forEach(exp => {
+                if (selectedLayer === 'all' || exp.layer === selectedLayer) {
+                    if (!uniqueExperiments[exp.experiment]) {
+                        uniqueExperiments[exp.experiment] = exp;
+                    }
+                }
+            });
+            
+            // Add options
+            Object.keys(uniqueExperiments).sort().forEach(expName => {
+                const option = document.createElement('option');
+                option.value = expName;
+                option.textContent = expName;
+                experimentSelect.appendChild(option);
+            });
+            
+            // Add event listener
+            experimentSelect.onchange = function() {
+                if (this.value) {
+                    loadExperimentPhases(this.value);
+                } else {
+                    document.getElementById('phaseTableContainer').style.display = 'none';
+                    document.getElementById('experimentTargets').style.display = 'none';
+                    document.getElementById('conflictsTableContainer').style.display = 'none';
+                }
+            };
+        }
+        
+        function loadExperimentPhases(experimentName) {
+            selectedExperimentForPhases = experimentName;
+            hasUnsavedChanges = false;
+            
+            // Get all entries for this experiment (may include unscheduled rows)
+            const expEntries = experiments.filter(exp => exp.experiment === experimentName);
+            
+            // Filter to scheduled phases that have a valid start/end
+            const scheduledPhases = expEntries.filter(exp => 
+                exp.start && !isNaN(new Date(exp.start)) && exp.end && !isNaN(new Date(exp.end))
+            );
+            
+            // Sort by start time
+            scheduledPhases.sort((a, b) => a.start - b.start);
+            
+            currentPhases = scheduledPhases.map(exp => ({
+                phase: exp.phase,
+                start: exp.start,
+                end: exp.end,
+                allocation: exp.allocation,
+                target: exp.target
+            }));
+            
+            // Store original state for cancel functionality
+            originalPhases = JSON.parse(JSON.stringify(currentPhases));
+            
+            // Get unique targets from all experiment entries (including unscheduled)
+            const uniqueTargets = [...new Set(expEntries.map(p => p.target).filter(Boolean))];
+            
+            // Display targets
+            const targetsDiv = document.getElementById('experimentTargets');
+            const targetsList = document.getElementById('targetsList');
+            targetsList.textContent = uniqueTargets.join(', ');
+            targetsDiv.style.display = 'block';
+            
+            renderPhaseTable();
+            document.getElementById('phaseTableContainer').style.display = 'block';
+            updateSaveButtonState();
+            
+            // Check for existing conflicts when experiment is first selected
+            updateConflictsTable();
+        }
+        
+        function renderPhaseTable() {
+            const tbody = document.getElementById('phaseTableBody');
+            tbody.innerHTML = '';
+            
+            if (currentPhases.length === 0) {
+                // Empty state for experiments that are not yet scheduled
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="6" style="padding: 12px; color: #666;">
+                        Not scheduled or started.
+                    </td>
+                `;
+                tbody.appendChild(row);
+                
+                const conflictsContainer = document.getElementById('conflictsTableContainer');
+                if (conflictsContainer) {
+                    conflictsContainer.style.display = 'none';
+                }
+                return;
+            }
+            
+            // Start row - editable
+            const startRow = document.createElement('tr');
+            startRow.className = 'phase-start';
+            
+            const maxInfo0 = getMaxAvailableAllocation(0);
+            const hasConflict0 = currentPhases[0].allocation > maxInfo0.max;
+            const allocationClass0 = hasConflict0 ? 'allocation-input conflict' : 'allocation-input';
+            const maxClass0 = hasConflict0 ? 'max-allocation low' : 'max-allocation';
+            const limitingLabel0 = maxInfo0.limitingTarget && maxInfo0.limitingTarget !== '-'
+                ? maxInfo0.limitingTarget.replace(/ - /g, ' ∩ ')
+                : '-';
+            const limitingTarget0 = maxInfo0.limitingTarget && maxInfo0.limitingTarget !== '-'
+                ? `<span class="experiment-link" onclick="jumpToSegment('${maxInfo0.limitingTarget}')">${limitingLabel0}</span>`
+                : '-';
+            
+            // For first phase, max is the next phase's start time (if exists)
+            const maxDate0 = currentPhases.length > 1 ? formatDateTimeInput(currentPhases[1].start) : '';
+            const maxAttr0 = maxDate0 ? `max="${maxDate0}"` : '';
+            
+            startRow.innerHTML = `
+                <td>Start / ${currentPhases[0].phase}</td>
+                <td>
+                    <input type="datetime-local" value="${formatDateTimeInput(currentPhases[0].start)}" 
+                        ${maxAttr0}
+                        onchange="updatePhaseStart(0, this.value)" 
+                        style="padding: 6px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px;">
+                </td>
+                <td>
+                    <input type="number" min="0" max="100" step="0.01" 
+                        value="${currentPhases[0].allocation}" 
+                        onchange="updatePhaseAllocation(0, this.value)"
+                        class="${allocationClass0}"
+                        style="padding: 6px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px; width: 80px;">
+                </td>
+                <td><span class="${maxClass0}">${maxInfo0.max.toFixed(2)}%</span></td>
+                <td>${limitingTarget0}</td>
+                <td></td>
+            `;
+            tbody.appendChild(startRow);
+            
+            // Middle phases (can be deleted and edited)
+            for (let i = 1; i < currentPhases.length; i++) {
+                const phase = currentPhases[i];
+                const maxInfo = getMaxAvailableAllocation(i);
+                const hasConflict = phase.allocation > maxInfo.max;
+                const allocationClass = hasConflict ? 'allocation-input conflict' : 'allocation-input';
+                const maxClass = hasConflict ? 'max-allocation low' : 'max-allocation';
+                const limitingLabel = maxInfo.limitingTarget && maxInfo.limitingTarget !== '-'
+                    ? maxInfo.limitingTarget.replace(/ - /g, ' ∩ ')
+                    : '-';
+                const limitingTarget = maxInfo.limitingTarget && maxInfo.limitingTarget !== '-'
+                    ? `<span class="experiment-link" onclick="jumpToSegment('${maxInfo.limitingTarget}')">${limitingLabel}</span>`
+                    : '-';
+                
+                // Min is previous phase's start, max is next phase's start (if exists)
+                const minDate = formatDateTimeInput(currentPhases[i - 1].start);
+                const maxDate = i < currentPhases.length - 1 ? formatDateTimeInput(currentPhases[i + 1].start) : '';
+                const maxAttr = maxDate ? `max="${maxDate}"` : '';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${phase.phase}</td>
+                    <td>
+                        <input type="datetime-local" value="${formatDateTimeInput(phase.start)}" 
+                            min="${minDate}"
+                            ${maxAttr}
+                            onchange="updatePhaseStart(${i}, this.value)" 
+                            style="padding: 6px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px;">
+                    </td>
+                    <td>
+                        <input type="number" min="0" max="100" step="0.01" 
+                            value="${phase.allocation}" 
+                            onchange="updatePhaseAllocation(${i}, this.value)"
+                            class="${allocationClass}"
+                            style="padding: 6px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px; width: 80px;">
+                    </td>
+                    <td><span class="${maxClass}">${maxInfo.max.toFixed(2)}%</span></td>
+                    <td>${limitingTarget}</td>
+                    <td><button class="delete-phase-btn" onclick="deletePhase(${i})" title="Delete phase">🗑️</button></td>
+                `;
+                tbody.appendChild(row);
+            }
+            
+            // End row (last phase end time) - now editable
+            const lastPhase = currentPhases[currentPhases.length - 1];
+            const endRow = document.createElement('tr');
+            endRow.className = 'phase-end';
+            
+            // Use the end time from the last phase
+            let endTime = lastPhase.end;
+            
+            // Min is the last phase's start time
+            const minEndDate = formatDateTimeInput(lastPhase.start);
+            
+            endRow.innerHTML = `
+                <td>End</td>
+                <td>
+                    <input type="datetime-local" value="${formatDateTimeInput(endTime)}" 
+                        min="${minEndDate}"
+                        onchange="updateEndTime(this.value)" 
+                        style="padding: 6px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px;">
+                </td>
+                <td>0%</td>
+                <td>-</td>
+                <td>-</td>
+                <td></td>
+            `;
+            tbody.appendChild(endRow);
+            
+            // Update conflicts table after rendering phase table
+            updateConflictsTable();
+        }
+        
+        function formatDateTimeInput(date) {
+            if (!date) return '';
+            const d = new Date(date);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const hours = String(d.getHours()).padStart(2, '0');
+            const minutes = String(d.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+        
+        function getMaxAvailableAllocation(phaseIndex) {
+            // Continuous-time max allocation logic mirroring experiment_allocation_script.py.
+            // For the phase at phaseIndex, treat it as a new candidate over [start, end)
+            // and compute the largest phased allocation p (0–1) such that for every
+            // Statsig-facing segment S:
+            //   existing_allocation(S, t) + p * P(target | S) ≤ 100%  for all t in [start, end).
+            //
+            // Returns: { max: number, limitingTarget: string } where max is a percent 0–100+.
+
+            if (!selectedExperimentForPhases || !currentPhases.length) {
+                return { max: 100, limitingTarget: '-' };
+            }
+
+            const phase = currentPhases[phaseIndex];
+            const phaseStart = new Date(phase.start);
+            const phaseEnd = new Date(phase.end);
+
+            // Build working data that includes in-flight edits, then drop THIS exact phase
+            // so we measure capacity relative to all other allocations.
+            const workingData = getWorkingExperimentsArray().filter(exp => {
+                if (exp.experiment !== selectedExperimentForPhases) return true;
+                if (exp.phase !== phase.phase) return true;
+                if (new Date(exp.start).getTime() !== phaseStart.getTime()) return true;
+                if (new Date(exp.end).getTime() !== phaseEnd.getTime()) return true;
+                return false; // exclude this exact phase
+            });
+
+            // Segment set used in the Python script (extended to include iOS - Power Users)
+            const SEGMENTS_FOR_MAX = [
+                'All Segments',
+                'Roku',
+                'Power Users',
+                'iOS',
+                'Roku - Power Users',
+                'iOS - Power Users',
+            ];
+
+            // --- Step 1: build per-segment allocation timeline (build_allocation_timeline) ---
+            function buildSegmentTimeline(exps) {
+                const boundariesSet = new Set();
+                exps.forEach(r => {
+                    boundariesSet.add(new Date(r.start).getTime());
+                    boundariesSet.add(new Date(r.end).getTime());
+                });
+                const boundaryTimes = Array.from(boundariesSet).sort((a, b) => a - b);
+                if (boundaryTimes.length < 2) {
+                    return [];
+                }
+
+                const intervals = [];
+                for (let i = 0; i < boundaryTimes.length - 1; i++) {
+                    intervals.push({
+                        start: new Date(boundaryTimes[i]),
+                        end: new Date(boundaryTimes[i + 1]),
+                    });
+                }
+
+                const records = [];
+
+                intervals.forEach(({ start, end }) => {
+                    const active = exps.filter(r => new Date(r.start) < end && new Date(r.end) > start);
+                    if (active.length === 0) return;
+
+                    const uniqueExperiments = [...new Set(active.map(r => r.experiment))];
+
+                    SEGMENTS_FOR_MAX.forEach(seg => {
+                        uniqueExperiments.forEach(expName => {
+                            const rowsForExp = active.filter(r => r.experiment === expName);
+                            let totalAllocSegExp = 0.0;
+
+                            rowsForExp.forEach(r => {
+                                const allocNum = typeof r.allocation === 'number'
+                                    ? r.allocation
+                                    : parseFloat(r.allocation);
+                                const pPhase = allocNum / 100.0; // convert % → fraction 0–1
+                                const targetNorm = analyzer.normalizeLabel(r.target);
+                                const p_t_given_s = analyzer.conditionalProb(targetNorm, seg);
+                                totalAllocSegExp += pPhase * p_t_given_s;
+                            });
+
+                            if (totalAllocSegExp > 0) {
+                                records.push({
+                                    start,
+                                    end,
+                                    segment: seg,
+                                    experiment: expName,
+                                    allocation: totalAllocSegExp, // fraction 0–1
+                                });
+                            }
+                        });
+                    });
+                });
+
+                const segmentMap = new Map(); // key: `${startMs}|${endMs}|${segment}`
+                records.forEach(r => {
+                    const key = `${r.start.getTime()}|${r.end.getTime()}|${r.segment}`;
+                    const prev = segmentMap.get(key) || 0;
+                    segmentMap.set(key, prev + r.allocation);
+                });
+
+                const segmentTimeline = [];
+                for (const [key, alloc] of segmentMap.entries()) {
+                    const [startMs, endMs, seg] = key.split('|');
+                    segmentTimeline.push({
+                        start: new Date(parseInt(startMs, 10)),
+                        end: new Date(parseInt(endMs, 10)),
+                        segment: seg,
+                        allocation: alloc, // fraction 0–1 for this segment
+                    });
+                }
+
+                return segmentTimeline;
+            }
+
+            const segmentTimeline = buildSegmentTimeline(workingData);
+
+            if (!segmentTimeline.length) {
+                // No existing allocations at all → effectively 100% available everywhere.
+                return { max: 100, limitingTarget: '-' };
+            }
+
+            // --- Step 2: max_available_allocation_for_target_continuous ---
+            const boundariesSet = new Set();
+            segmentTimeline.forEach(row => {
+                boundariesSet.add(row.start.getTime());
+                boundariesSet.add(row.end.getTime());
+            });
+            boundariesSet.add(phaseStart.getTime());
+            boundariesSet.add(phaseEnd.getTime());
+            const boundaryTimes = Array.from(boundariesSet).sort((a, b) => a - b);
+
+            const intervals = [];
+            for (let i = 0; i < boundaryTimes.length - 1; i++) {
+                const s = new Date(boundaryTimes[i]);
+                const e = new Date(boundaryTimes[i + 1]);
+                if (s < phaseEnd && e > phaseStart) {
+                    intervals.push({
+                        start: new Date(Math.max(s.getTime(), phaseStart.getTime())),
+                        end: new Date(Math.min(e.getTime(), phaseEnd.getTime())),
+                    });
+                }
+            }
+
+            const targetNorm = analyzer.normalizeLabel(phase.target);
+            const detailRows = [];
+
+            SEGMENTS_FOR_MAX.forEach(seg => {
+                const p_t_given_s = analyzer.conditionalProb(targetNorm, seg);
+                if (p_t_given_s <= 0) {
+                    return; // this segment never sees this target
+                }
+
+                intervals.forEach(({ start, end }) => {
+                    const segRows = segmentTimeline.filter(r =>
+                        r.segment === seg &&
+                        r.start < end &&
+                        r.end > start
+                    );
+
+                    const existingAlloc = segRows.length > 0 ? segRows[0].allocation : 0.0; // fraction 0–1
+                    let maxPForInterval;
+
+                    if (existingAlloc >= 1.0) {
+                        maxPForInterval = 0.0;
+                    } else {
+                        maxPForInterval = (1.0 - existingAlloc) / p_t_given_s;
+                    }
+
+                    detailRows.push({
+                        segment: seg,
+                        intervalStart: start,
+                        intervalEnd: end,
+                        existingAllocation: existingAlloc,
+                        p_t_given_s,
+                        maxPForInterval,
+                    });
+                });
+            });
+
+            if (!detailRows.length) {
+                // No constraints from any segment; cap at 100% for UI
+                return { max: 100, limitingTarget: '-' };
+            }
+
+            // Find most restrictive segment/interval
+            let limitingRow = detailRows[0];
+            for (let i = 1; i < detailRows.length; i++) {
+                if (detailRows[i].maxPForInterval < limitingRow.maxPForInterval) {
+                    limitingRow = detailRows[i];
+                }
+            }
+
+            const maxP = limitingRow.maxPForInterval; // fraction
+            const maxPercent = Math.max(0, maxP * 100); // convert to %
+
+            return {
+                max: maxPercent,
+                limitingTarget: limitingRow.segment || '-',
+            };
+        }
+        
+        function checkAllocationConflict(phaseIndex, allocation) {
+            // Check if the given allocation would exceed the max available
+            const maxInfo = getMaxAvailableAllocation(phaseIndex);
+            return allocation > maxInfo.max;
+        }
+        
+        function hasAnyConflicts() {
+            // Check if any phase has a conflict
+            for (let i = 0; i < currentPhases.length; i++) {
+                if (checkAllocationConflict(i, currentPhases[i].allocation)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        function getConflictingExperiments() {
+            // Find all experiments whose phases contribute to an actual allocation conflict
+            // under the current (possibly unsaved) schedule.
+            //
+            // We first identify which of the edited phases are in conflict using the
+            // same max-allocation logic used to compute the "Max" column, then
+            // collect all overlapping experiment phases (from the working data)
+            // that share targeting with those conflicting phases.
+            const layerSelect = document.getElementById('layerSelect');
+            const selectedLayer = layerSelect ? layerSelect.value : 'all';
+
+            const overlappingExperiments = [];
+            const seenExperiments = new Set(); // Track unique experiment-phase entries
+
+            // Use the working experiments array so we include unsaved edits
+            const workingData = getWorkingExperimentsArray();
+
+            // Check each edited phase
+            currentPhases.forEach((phase, phaseIndex) => {
+                const phaseStart = new Date(phase.start);
+                const phaseEnd = new Date(phase.end);
+
+                // Only consider phases that are actually over their max allowance
+                const maxInfo = getMaxAvailableAllocation(phaseIndex);
+                const phaseAlloc = parseFloat(phase.allocation);
+                const phaseHasConflict = phaseAlloc > maxInfo.max + 1e-6;
+                if (!phaseHasConflict) {
+                    return;
+                }
+
+                // For conflicting phases, find overlapping experiment phases
+                workingData.forEach(exp => {
+                    // Skip the same experiment; we want to list *other* experiments
+                    if (exp.experiment === selectedExperimentForPhases) return;
+
+                    // Respect current layer filter if applicable
+                    if (selectedLayer !== 'all' && exp.layer && exp.layer !== selectedLayer) return;
+
+                    const expStart = new Date(exp.start);
+                    const expEnd = new Date(exp.end);
+
+                    // Require time overlap with the conflicting phase
+                    if (!(expStart < phaseEnd && expEnd > phaseStart)) {
+                        return;
+                    }
+
+                    // Require some targeting overlap using the same population-aware
+                    // weighting model used for max allocation:
+                    // treat two targets as overlapping if either can reach a
+                    // non-zero fraction of the other's segment.
+                    const overlapWeight1 = analyzer.getEffectiveAllocationWeight(exp.target, phase.target);
+                    const overlapWeight2 = analyzer.getEffectiveAllocationWeight(phase.target, exp.target);
+                    if (overlapWeight1 <= 0 && overlapWeight2 <= 0) {
+                        return;
+                    }
+
+                    const key = `${exp.experiment}|${exp.phase}|${new Date(exp.start).getTime()}`;
+                    if (seenExperiments.has(key)) {
+                        return;
+                    }
+                    seenExperiments.add(key);
+
+                    overlappingExperiments.push({
+                        experiment: exp.experiment,
+                        creator: getExperimentCreator(exp.experiment),
+                        phase: exp.phase,
+                        target: exp.target,
+                        start: exp.start,
+                        end: exp.end,
+                        allocation: exp.allocation,
+                        // Mark as conflicting so updateConflictsTable will always display it
+                        hasConflict: true,
+                    });
+                });
+            });
+
+            return overlappingExperiments;
+        }
+        
+        function getExperimentCreator(experimentName) {
+            // Get creator from experiment data
+            const exp = experiments.find(e => e.experiment === experimentName);
+            return exp ? exp.creator : 'Unknown';
+        }
+        
+        function updateConflictsTable() {
+            const overlappingExperiments = getConflictingExperiments();
+            const container = document.getElementById('conflictsTableContainer');
+            const tbody = document.getElementById('conflictsTableBody');
+            const headerElement = container.querySelector('h4');
+            
+            // Filter to only show experiments that cause actual conflicts (allocation > 100%)
+            const actualConflicts = overlappingExperiments.filter(e => e.hasConflict);
+            
+            if (actualConflicts.length === 0) {
+                // Hide the table if no actual conflicts
+                container.style.display = 'none';
+                return;
+            }
+            
+            // Update header and styling
+            headerElement.innerHTML = `⚠️ Allocation Conflicts Detected (${actualConflicts.length})`;
+            container.style.backgroundColor = '#ffebee';
+            container.style.borderLeftColor = '#d32f2f';
+            headerElement.style.color = '#d32f2f';
+            
+            // Show table and populate it with only conflicting experiments
+            container.style.display = 'block';
+            tbody.innerHTML = '';
+            
+            actualConflicts.forEach(exp => {
+                const row = document.createElement('tr');
+                row.style.backgroundColor = '#ffcdd2';
+                row.style.fontWeight = 'bold';
+                row.innerHTML = `
+                    <td>${exp.experiment}</td>
+                    <td>${exp.creator}</td>
+                    <td>${exp.phase}</td>
+                    <td>${exp.target || 'N/A'}</td>
+                    <td>${formatDateTime(exp.start)}</td>
+                    <td>${formatDateTime(exp.end)}</td>
+                    <td><strong style="color: #d32f2f;">${exp.allocation}%</strong></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function updateSaveButtonState() {
+            const saveBtn = document.getElementById('saveChangesBtn');
+            const cancelBtn = document.getElementById('cancelChangesBtn');
+            const hasConflicts = hasAnyConflicts();
+            
+            // Save button: only enable if unsaved changes AND no conflicts
+            saveBtn.disabled = !hasUnsavedChanges || hasConflicts;
+            
+            // Cancel button: enable if there are unsaved changes (regardless of conflicts)
+            cancelBtn.disabled = !hasUnsavedChanges;
+            
+            // Helpful tooltip explaining the state
+            if (hasConflicts && hasUnsavedChanges) {
+                saveBtn.title = "Cannot save: allocation conflicts detected";
+            } else if (!hasUnsavedChanges) {
+                saveBtn.title = "No changes to save";
+            } else {
+                saveBtn.title = "Save changes";
+            }
+            
+            if (hasUnsavedChanges) {
+                cancelBtn.title = "Discard changes and revert to original";
+            } else {
+                cancelBtn.title = "No changes to cancel";
+            }
+        }
+        
+        function updatePhaseStart(index, value) {
+            const newStartDate = new Date(value);
+            currentPhases[index].start = newStartDate;
+            
+            // Update previous phase's end time to match this phase's start
+            if (index > 0) {
+                currentPhases[index - 1].end = new Date(newStartDate);
+            }
+            
+            hasUnsavedChanges = true;
+            renderPhaseTable();
+            updateVisualizationWithWorkingData();
+            updateSaveButtonState();
+        }
+        
+        function updatePhaseAllocation(index, value) {
+            currentPhases[index].allocation = parseFloat(value);
+            hasUnsavedChanges = true;
+            renderPhaseTable();
+            updateVisualizationWithWorkingData();
+            updateSaveButtonState();
+        }
+        
+        function updateEndTime(value) {
+            const lastPhase = currentPhases[currentPhases.length - 1];
+            lastPhase.end = new Date(value);
+            hasUnsavedChanges = true;
+            renderPhaseTable();
+            updateVisualizationWithWorkingData();
+            updateSaveButtonState();
+        }
+        
+        function formatDateTime(date) {
+            if (!date) return '';
+            const d = new Date(date);
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const year = d.getFullYear();
+            let hours = d.getHours();
+            const minutes = String(d.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${month}/${day}/${year} ${hours}:${minutes} ${ampm}`;
+        }
+        
+        function deletePhase(index) {
+            if (confirm(`Delete ${currentPhases[index].phase}?`)) {
+                currentPhases.splice(index, 1);
+                hasUnsavedChanges = true;
+                renderPhaseTable();
+                updateVisualizationWithWorkingData();
+                updateSaveButtonState();
+            }
+        }
+        
+        function addNewPhase() {
+            // If no phases exist yet (e.g., new experiment not scheduled), create
+            // an initial Start / Phase 1 and End window using the current date
+            // range or a 1-day default window.
+            if (currentPhases.length === 0) {
+                const startDatePicker = document.getElementById('startDatePicker');
+                const baseStart = startDatePicker && startDatePicker.value
+                    ? new Date(startDatePicker.value)
+                    : new Date();
+                
+                const newStart = new Date(baseStart);
+                const newEnd = new Date(baseStart);
+                newEnd.setDate(newEnd.getDate() + 1);
+                
+                // Use allocation/target from the experiment entry if available
+                const baseExp = experiments.find(e => e.experiment === selectedExperimentForPhases) || {};
+                
+                currentPhases.push({
+                    phase: 'Phase 1',
+                    start: newStart,
+                    end: newEnd,
+                    allocation: baseExp.allocation || 0,
+                    target: baseExp.target || ''
+                });
+            } else {
+                // Existing behaviour: add a new phase after the last one
+                const lastPhase = currentPhases[currentPhases.length - 1];
+                const newStart = new Date(lastPhase.end); // Start where the last phase ends
+                
+                const newEnd = new Date(newStart);
+                newEnd.setDate(newEnd.getDate() + 1);
+                
+                const newPhase = {
+                    phase: `Phase ${currentPhases.length + 1}`,
+                    start: newStart,
+                    end: newEnd,
+                    allocation: lastPhase.allocation,
+                    target: lastPhase.target
+                };
+                
+                currentPhases.push(newPhase);
+            }
+            
+            hasUnsavedChanges = true;
+            renderPhaseTable();
+            updateVisualizationWithWorkingData();
+            updateSaveButtonState();
+        }
+        
+        function savePhaseChanges() {
+            // TODO: Implement API call to save changes
+            alert(`Save changes for ${selectedExperimentForPhases}:\n\n` + 
+                  `Total phases: ${currentPhases.length}\n\n` +
+                  `Note: API integration not yet implemented.`);
+            console.log('Phases to save:', currentPhases);
+            
+            // Permanently update experiments array
+            updateExperimentsArray();
+            
+            // Update original state
+            originalPhases = JSON.parse(JSON.stringify(currentPhases));
+            
+            // Reset change tracking
+            hasUnsavedChanges = false;
+            updateSaveButtonState();
+            
+            // Update visualization with saved data
+            updateVisualization();
+        }
+        
+        function cancelPhaseChanges() {
+            if (!hasUnsavedChanges) return;
+            
+            // Restore from original state
+            currentPhases = JSON.parse(JSON.stringify(originalPhases));
+            
+            // Re-render the table with original data
+            renderPhaseTable();
+            
+            // Reset change tracking
+            hasUnsavedChanges = false;
+            updateSaveButtonState();
+
+            // Return the chart to the last saved schedule (drop any working edits)
+            updateVisualization();
+        }
+        
+        function getWorkingExperimentsArray() {
+            // Get a temporary merged view of experiments with currentPhases for visualization
+            if (!selectedExperimentForPhases || currentPhases.length === 0) {
+                return experiments;
+            }
+            
+            const layerSelect = document.getElementById('layerSelect');
+            const selectedLayer = layerSelect ? layerSelect.value : 'all';
+            const creatorInfo = experiments.find(e => e.experiment === selectedExperimentForPhases)?.creator || '';
+            
+            // Get the layer from the original experiment
+            const originalExp = experiments.find(e => e.experiment === selectedExperimentForPhases);
+            const expLayer = originalExp ? originalExp.layer : selectedLayer;
+            
+            // Start with all experiments except the one being edited
+            const workingArray = experiments.filter(exp => exp.experiment !== selectedExperimentForPhases);
+            
+            // Add current phases from the editor
+            currentPhases.forEach(phase => {
+                workingArray.push({
+                    experiment: selectedExperimentForPhases,
+                    phase: phase.phase,
+                    target: phase.target,
+                    start: phase.start,
+                    end: phase.end,
+                    allocation: parseFloat(phase.allocation),
+                    layer: expLayer,
+                    creator: creatorInfo
+                });
+            });
+            
+            return workingArray;
+        }
+        
+        // Jump from a limiting target link to the corresponding "Select Targeting to Analyze" view
+        function jumpToSegment(segmentLabel) {
+            const segmentSelect = document.getElementById('segmentSelect');
+            if (!segmentSelect) return;
+
+            let value = segmentLabel;
+            if (segmentLabel === 'All Segments' || segmentLabel === 'All Users') {
+                value = 'all';
+            } else if (segmentLabel === 'Roku - Power Users') {
+                // Dropdown uses intersection symbol for this segment
+                value = 'Roku ∩ Power Users';
+            } else if (segmentLabel === 'iOS - Power Users') {
+                // Match the iOS power user intersection segment
+                value = 'iOS ∩ Power Users';
+            }
+
+            // Find matching option
+            const options = Array.from(segmentSelect.options);
+            const match = options.find(opt => opt.value === value);
+            if (!match) {
+                return;
+            }
+
+            segmentSelect.value = value;
+            segmentSelect.dispatchEvent(new Event('change'));
+        }
+        
+        function updateVisualizationWithWorkingData() {
+            // Get working data (experiments with current edits merged in)
+            const workingData = getWorkingExperimentsArray();
+            // Pass it directly to updateVisualization
+            updateVisualization(workingData);
+        }
+        
+        function updateExperimentsArray() {
+            // Permanently update the experiments array to reflect currentPhases changes
+            // Store creator info and layer before filtering
+            const originalExp = experiments.find(e => e.experiment === selectedExperimentForPhases);
+            const creatorInfo = originalExp?.creator || '';
+            const expLayer = originalExp?.layer || 'all';
+            
+            // Remove old phases for this experiment
+            experiments = experiments.filter(exp => exp.experiment !== selectedExperimentForPhases);
+            
+            // Add updated phases
+            currentPhases.forEach(phase => {
+                experiments.push({
+                    experiment: selectedExperimentForPhases,
+                    phase: phase.phase,
+                    target: phase.target,
+                    start: phase.start,
+                    end: phase.end,
+                    allocation: parseFloat(phase.allocation),
+                    layer: expLayer,
+                    creator: creatorInfo
+                });
+            });
+        }
+
+        function updateConflictList(segment, selectedExperiments, dates, totalAllocations, filteredExperiments) {
+            const conflictList = document.getElementById('conflictList');
+            const conflicts = [];
+            
+            dates.forEach((date, idx) => {
+                if (totalAllocations[idx] > 100) {
+                    // Calculate contributing experiments from filtered list
+                    const contributing = [];
+                    let total = 0;
+                    filteredExperiments.forEach(exp => {
+                        if (selectedExperiments.includes(exp.experiment) && date >= exp.start && date < exp.end) {
+                            if (analyzer.targetAppliesTo(exp.target, segment)) {
+                                const weight = analyzer.getEffectiveAllocationWeight(exp.target, segment);
+                                const effectiveAllocation = exp.allocation * weight;
+                                total += effectiveAllocation;
+                                contributing.push({
+                                    experiment: exp.experiment,
+                                    phase: exp.phase,
+                                    allocation: exp.allocation,
+                                    effectiveAllocation: effectiveAllocation,
+                                    weight: weight,
+                                    target: exp.target
+                                });
+                            }
+                        }
+                    });
+                    conflicts.push({ date, total, contributing });
+                }
+            });
+            
+            if (conflicts.length > 0) {
+                let html = '<h3>⚠️ Allocation Conflicts Detected</h3>';
+                
+                const grouped = [];
+                let current = null;
+                
+                conflicts.forEach(conflict => {
+                    if (!current || conflict.date.getTime() - current.endDate.getTime() > 86400000) {
+                        current = {
+                            startDate: conflict.date,
+                            endDate: conflict.date,
+                            maxTotal: conflict.total,
+                            experiments: conflict.contributing
+                        };
+                        grouped.push(current);
+                    } else {
+                        current.endDate = conflict.date;
+                        current.maxTotal = Math.max(current.maxTotal, conflict.total);
+                    }
+                });
+                
+                grouped.forEach(group => {
+                    const dateStr = group.startDate.toLocaleDateString() === group.endDate.toLocaleDateString()
+                        ? group.startDate.toLocaleDateString()
+                        : `${group.startDate.toLocaleDateString()} - ${group.endDate.toLocaleDateString()}`;
+                    
+                    html += `<div class="conflict-item">
+                        <strong>${dateStr}</strong> - Segment: <strong>${segment}</strong><br>
+                        Peak Allocation: <span class="conflict-indicator">${group.maxTotal.toFixed(1)}%</span> (exceeds 100%)<br>
+                        Contributing Experiments: ${group.experiments.map(e => {
+                            const effectiveStr = e.effectiveAllocation.toFixed(1);
+                            if (Math.abs(e.effectiveAllocation - e.allocation) > 0.1) {
+                                return `${e.experiment} (${effectiveStr}% = ${e.allocation}% × ${(e.weight * 100).toFixed(1)}% overlap)`;
+                            }
+                            return `${e.experiment} (${effectiveStr}%)`;
+                        }).join(', ')}
+                    </div>`;
+                });
+                
+                conflictList.innerHTML = html;
+                conflictList.style.display = 'block';
+                conflictList.style.backgroundColor = '#ffebee';
+                conflictList.style.borderLeftColor = '#d32f2f';
+            } else {
+                // Hide the conflict list if there are no conflicts
+                conflictList.style.display = 'none';
+            }
+        }
+
+        // Event listeners
+        async function loadAllData() {
+            try {
+                console.log('Starting to load data...');
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('mainContent').style.display = 'none';
+
+                // Load all data in parallel - wait for everything
+                const [experimentsData] = await Promise.all([
+                    loadExperiments(),
+                    loadLayers().catch(e => { console.error('Layers load failed:', e); return null; }),
+                    loadPopulationData().catch(e => { console.error('Population load failed:', e); return null; })
+                ]);
+                
+                console.log('Experiments loaded:', experimentsData ? experimentsData.length : 0);
+                console.log('Layers loaded:', layers.length);
+                console.log('Population segments:', Object.keys(populationData).length);
+                
+                if (experimentsData && experimentsData.length > 0) {
+                    initializeVisualization(experimentsData);
+                } else {
+                    document.getElementById('loading').innerHTML = 
+                        '⚠️ Could not load experiment data from server. Please check your connection and API key.';
+                }
+            } catch (error) {
+                console.error('Initialization error:', error);
+                document.getElementById('loading').innerHTML = 
+                    '⚠️ Error loading data: ' + error.message;
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+        });
+    </script>
+</body>
+</html>
